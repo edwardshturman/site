@@ -5,18 +5,35 @@ import { PlaygroundV2 } from "@/components/Playground/v2"
 import { MuniBullets } from "@/components/MuniBullet"
 import type { MediaProps } from "@/components/Media"
 
+type Project = {
+  name: string
+  description: string
+  // How links to the timeline refer to the project, if not by its name
+  linkName?: string
+}
+
 // A project groups related entries into its own timeline at /workshop/[slug]
 export const projects = {
   decimal: {
     name: "Decimal",
     description: "A minimalist, web-based expense tracker"
+  },
+  site: {
+    name: "My personal website",
+    description: "Crafting & curating my new identity on the Web",
+    linkName: "my site"
   }
-} satisfies Record<string, { name: string; description: string }>
+} satisfies Record<string, Project>
 
 export type ProjectSlug = keyof typeof projects
 
 export function isProjectSlug(slug: string): slug is ProjectSlug {
   return Object.hasOwn(projects, slug)
+}
+
+export function projectLinkName(slug: ProjectSlug) {
+  const project: Project = projects[slug]
+  return project.linkName ?? project.name
 }
 
 export type WorkshopEntry = MediaProps & {
@@ -29,6 +46,7 @@ export type WorkshopEntry = MediaProps & {
 export const entries: WorkshopEntry[] = [
   {
     title: "Pixel snow",
+    project: "site",
     description: "’Tis the season",
     src: "/assets/pixel-snow.mp4"
   },
@@ -89,12 +107,14 @@ export const entries: WorkshopEntry[] = [
   },
   {
     title: "Twinkling avatar",
+    project: "site",
     description:
       "A pixelated picture of me that twinkles in the site's accent color",
     src: "/assets/twinkling-avatar.mp4"
   },
   {
     title: "Season color picker",
+    project: "site",
     description:
       "An accent color picker for my site, based on some seasons from my life",
     src: "/assets/season-color-picker.mp4"

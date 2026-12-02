@@ -2,7 +2,7 @@ import { Media } from "@/components/Media"
 import { slugify } from "@/lib/slugify"
 
 import { EntryTitle } from "./EntryTitle"
-import { entries, projects } from "./entries"
+import { entries, projectLinkName } from "./entries"
 import { WorkshopFeed } from "./WorkshopFeed"
 import { TimelineButton } from "./TimelineButton"
 
@@ -47,7 +47,7 @@ export default function WorkshopLayout({
                 project && (
                   <TimelineButton
                     slug={project}
-                    name={projects[project].name}
+                    name={projectLinkName(project)}
                   />
                 )
               }
