@@ -33,6 +33,23 @@ export const entries: WorkshopEntry[] = [
     src: "/assets/pixel-snow.mp4"
   },
   {
+    title: "Rewind archive player",
+    description: (
+      <>
+        A few years ago, I used{" "}
+        <Link href="https://x.com/RewindAI">Rewind</Link>, which shut down on
+        December 1st, 2026. So I built a player for my 200 GB of MP4 chunks, in
+        the style of Person of Interest, one of my favorite shows. So cool to
+        look back on a project, old setups, and the random idle moments yapping
+        with friends.
+      </>
+    ),
+    src: "/assets/rewind-archive-player.jpg",
+    alt: "A screen recording player styled like a surveillance feed, showing a paused frame from July 2023 with a timeline of recordings from 2023 to 2024 along the bottom",
+    link: "https://x.com/edwardshturman/status/2128040662918697283",
+    cta: "View on X"
+  },
+  {
     children: (
       <PlaygroundV2
         label="Muni bullets"
