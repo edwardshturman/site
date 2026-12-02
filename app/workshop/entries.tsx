@@ -28,6 +28,11 @@ export type WorkshopEntry = MediaProps & {
 // Newest first
 export const entries: WorkshopEntry[] = [
   {
+    title: "Pixel snow",
+    description: "’Tis the season",
+    src: "/assets/pixel-snow.mp4"
+  },
+  {
     title: "Rewind archive player",
     description: (
       <>
