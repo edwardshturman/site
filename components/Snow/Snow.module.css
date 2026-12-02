@@ -1,0 +1,19 @@
+div.snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+canvas.canvas {
+  display: block;
+  color: var(--color-accent);
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  div.snow {
+    display: none;
+  }
+}
