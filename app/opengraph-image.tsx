@@ -39,7 +39,7 @@ export default async function Image() {
       </div>
       <div style={{ display: "flex", marginTop: 44, maxWidth: 920 }}>
         <span style={{ fontSize: 40, lineHeight: 1.45 }}>
-          Web developer, interface designer, and community builder based in San
+          Product engineer, interface designer, and community builder based in San
           Francisco
         </span>
       </div>
