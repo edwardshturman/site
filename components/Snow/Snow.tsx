@@ -8,9 +8,13 @@ import styles from "./Snow.module.css"
 // scaled back up with nearest-neighbor, so every flake lands on the grid.
 // This only sets flake size; density, speed, and sway are in CSS pixels.
 const PIXEL = 2
-// One flake per this many square CSS pixels of viewport.
+// One flake per this many square CSS pixels of page.
 const AREA_PER_FLAKE = 10800
 const MAX_DT = 0.1
+// Extra canvas above and below the viewport, as a fraction of its height.
+// The canvas scrolls with the page and is only repositioned on the main
+// thread, so this hides its edges during fast compositor-driven scrolls.
+const OVERSCAN = 0.5
 
 // Flake sprites, drawn centered on the flake's position.
 function sprite(rows: string[]) {
@@ -85,15 +89,23 @@ function createFlake(cols: number, y: number): Flake {
 }
 
 export function Snow() {
+  const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
+    const container = containerRef.current
     const canvas = canvasRef.current
     const ctx = canvas?.getContext("2d")
-    if (!canvas || !ctx) return
+    if (!container || !canvas || !ctx) return
 
+    // Flakes live in page coordinates (grid cells from the top of the page),
+    // so they scroll with the content. The canvas only covers the viewport
+    // plus overscan, and is moved down the page to wherever it's looking.
     let cols = 0
-    let rows = 0
+    let pageRows = 0
+    let canvasRows = 0
+    let overscanRows = 0
+    let canvasTop = NaN
     const flakes: Flake[] = []
     let color = ""
     let frame = 0
@@ -103,52 +115,90 @@ export function Snow() {
       color = getComputedStyle(canvas!).color
     }
 
-    function resize() {
-      const nextCols = Math.ceil(window.innerWidth / PIXEL)
-      const nextRows = Math.ceil(window.innerHeight / PIXEL)
-      canvas!.width = nextCols
-      canvas!.height = nextRows
-      canvas!.style.width = `${nextCols * PIXEL}px`
-      canvas!.style.height = `${nextRows * PIXEL}px`
+    function removeAt(i: number) {
+      flakes[i] = flakes[flakes.length - 1]
+      flakes.pop()
+    }
 
-      // Keep existing flakes where they are (proportionally), and top up or
-      // trim to match the new area.
-      if (cols && rows) {
-        for (const f of flakes) {
-          f.x *= nextCols / cols
-          f.y *= nextRows / rows
-        }
+    function resize() {
+      const width = container!.clientWidth
+      // The container is absolutely positioned, so it doesn't count toward
+      // the body's height.
+      const height = Math.max(document.body.offsetHeight, window.innerHeight)
+      container!.style.height = `${height}px`
+
+      const nextCols = Math.ceil(width / PIXEL)
+      const nextPageRows = Math.ceil(height / PIXEL)
+      const viewRows = Math.ceil(window.innerHeight / PIXEL)
+      overscanRows = Math.ceil(viewRows * OVERSCAN)
+      const nextCanvasRows = viewRows + overscanRows * 2
+      if (nextCols !== cols || nextCanvasRows !== canvasRows) {
+        canvas!.width = nextCols
+        canvas!.height = nextCanvasRows
+        canvas!.style.width = `${nextCols * PIXEL}px`
+        canvas!.style.height = `${nextCanvasRows * PIXEL}px`
       }
-      const target = Math.round(
-        (window.innerWidth * window.innerHeight) / AREA_PER_FLAKE
-      )
+      canvasRows = nextCanvasRows
+      canvasTop = NaN
+
+      // Keep existing flakes where they are on the page (stretching
+      // horizontally), drop any that are now past the bottom, and top up or
+      // trim to match the new area.
+      if (cols) for (const f of flakes) f.x *= nextCols / cols
+      for (let i = flakes.length - 1; i >= 0; i--)
+        if (flakes[i].y - flakes[i].sprite.r >= nextPageRows) removeAt(i)
+
+      const target = Math.round((width * height) / AREA_PER_FLAKE)
+      // When the page grows (navigation, content loading in), fill the new
+      // stretch at the bottom instead of sprinkling flakes over what's
+      // already on screen.
+      if (pageRows && nextPageRows > pageRows) {
+        const added = Math.round(
+          (width * (nextPageRows - pageRows) * PIXEL) / AREA_PER_FLAKE
+        )
+        for (let n = 0; n < added && flakes.length < target; n++)
+          flakes.push(createFlake(nextCols, rand(pageRows, nextPageRows)))
+      }
       while (flakes.length < target)
-        flakes.push(createFlake(nextCols, rand(0, nextRows)))
-      flakes.length = target
+        flakes.push(createFlake(nextCols, rand(0, nextPageRows)))
+      while (flakes.length > target)
+        removeAt(Math.floor(Math.random() * flakes.length))
 
       cols = nextCols
-      rows = nextRows
+      pageRows = nextPageRows
     }
 
     function tick(now: number) {
       const dt = last ? Math.min((now - last) / 1000, MAX_DT) : 0
       last = now
 
-      ctx!.clearRect(0, 0, cols, rows)
+      // Snap to the grid so flakes stay put relative to the page.
+      const top = Math.max(
+        0,
+        Math.floor(window.scrollY / PIXEL) - overscanRows
+      )
+      if (top !== canvasTop) {
+        canvasTop = top
+        canvas!.style.transform = `translateY(${top * PIXEL}px)`
+      }
+      const bottom = top + canvasRows
+
+      ctx!.clearRect(0, 0, cols, canvasRows)
       ctx!.fillStyle = color
 
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i]
         f.y += f.speed * dt
         f.swayPhase += f.swaySpeed * dt
-        if (f.y - f.sprite.r >= rows) {
+        if (f.y - f.sprite.r >= pageRows) {
           const next = createFlake(cols, 0)
           next.y = -next.sprite.r - 1
           flakes[i] = next
           continue
         }
+        if (f.y + f.sprite.r < top || f.y - f.sprite.r >= bottom) continue
         const x = Math.round(f.x + Math.sin(f.swayPhase) * f.swayAmount)
-        const y = Math.round(f.y)
+        const y = Math.round(f.y) - top
         ctx!.globalAlpha = f.alpha
         for (const [dx, dy] of f.sprite.cells)
           ctx!.fillRect((((x + dx) % cols) + cols) % cols, y + dy, 1, 1)
@@ -166,7 +216,7 @@ export function Snow() {
     function stop() {
       cancelAnimationFrame(frame)
       frame = 0
-      ctx!.clearRect(0, 0, cols, rows)
+      ctx!.clearRect(0, 0, cols, canvasRows)
     }
 
     const motion = window.matchMedia(REDUCED_MOTION)
@@ -182,6 +232,10 @@ export function Snow() {
       attributeFilter: ["style"]
     })
 
+    // The page's height changes on navigation and as content loads.
+    const bodyObserver = new ResizeObserver(resize)
+    bodyObserver.observe(document.body)
+
     readColor()
     resize()
     onMotionChange()
@@ -191,13 +245,14 @@ export function Snow() {
     return () => {
       stop()
       observer.disconnect()
+      bodyObserver.disconnect()
       window.removeEventListener("resize", resize)
       motion.removeEventListener("change", onMotionChange)
     }
   }, [])
 
   return (
-    <div className={styles.snow} aria-hidden>
+    <div ref={containerRef} className={styles.snow} aria-hidden>
       <canvas ref={canvasRef} className={styles.canvas} />
     </div>
   )
