@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import localFont from "next/font/local"
+import { Snow } from "@/components/Snow"
 import { Analytics } from "@vercel/analytics/react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { ThemeProvider } from "@/components/ThemeProvider"
@@ -90,6 +91,7 @@ export default function RootLayout({
       </head>
       <body>
         <ThemeProvider>
+          <Snow />
           <PageLayoutWrapper>
             <Breadcrumbs />
             {children}
