@@ -72,7 +72,7 @@ export const metadata: Metadata = {
   metadataBase,
   title: "Edward Shturman",
   description:
-    "Web developer, interface designer, and community builder based in San Francisco"
+    "Product engineer, interface designer, and community builder based in San Francisco"
 }
 
 export default function RootLayout({
