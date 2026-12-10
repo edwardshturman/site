@@ -38,10 +38,12 @@
   margin: 0;
 }
 
-/* Stop iOS Safari from inflating text in landscape */
+/*
+  Stop iOS Safari from inflating text in landscape. Only the prefixed property
+  works there, and Lightning CSS drops it if the unprefixed one is also present
+*/
 html {
   -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
 }
 
 body {
